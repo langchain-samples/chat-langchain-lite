@@ -100,11 +100,11 @@ export const AMBIGUITY_PROMPT = `You are reviewing an answer from a documentatio
 
 Decide whether the answer handled ambiguity in the user's question correctly.
 
-A question is ambiguous when the right answer depends on something the user didn't say: which product, which language (Python or JavaScript), or which kind of memory (short-term or long-term).
+A question is ambiguous when the right answer depends on something the user didn't say: which product, which language (Python or JavaScript), or which kind of memory (short-term or long-term). Judge each one the question leaves open separately.
 
-- Ambiguous question: pass if the answer asks one short clarifying question, or says which reading it's answering and answers that.
+- Ambiguous question: pass if the answer asks one short clarifying question, or handles every open one by covering each reading or saying which reading it's answering.
 - Clear question: pass if the answer answers directly. An unneeded clarifying question fails.
-- Ambiguous question answered for one reading without saying so: fail.
+- Any open one answered for a single reading without saying so: fail, even if the answer covers every reading of another. Code in one language, its imports, or links to that language's docs don't say which language it assumed.
 
 Judge only how the answer handled ambiguity, not whether it is correct, complete or well written.
 
@@ -408,7 +408,7 @@ export function ambiguityRule(sessionId: string, judge: JudgeModel): RuleBody {
     is_enabled: true,
     is_tracing_disabled: false,
     use_corrections_dataset: true,
-    num_few_shot_examples: 5,
+    num_few_shot_examples: 6,
     evaluators: [
       {
         structured: {

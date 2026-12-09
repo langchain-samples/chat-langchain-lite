@@ -174,7 +174,7 @@ describe("ambiguityRule", () => {
       session_id: "s-prod",
       filter: ONLINE_FILTER,
       use_corrections_dataset: true,
-      num_few_shot_examples: 5,
+      num_few_shot_examples: 6,
       is_tracing_disabled: false,
     });
     expect(rule.group_by).toBeUndefined();

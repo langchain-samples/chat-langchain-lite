@@ -15,12 +15,16 @@ const judge = { id: "cfg-1", model: {} };
 const seed = seeds[0]!;
 
 describe("ambiguity seeds", () => {
-  it("has 3-5 uniquely-identified, text-only seeds that both pass and fail", () => {
+  it("has at least 3 uniquely-identified, text-only seeds that both pass and fail", () => {
     expect(seeds.length).toBeGreaterThanOrEqual(3);
-    expect(seeds.length).toBeLessThanOrEqual(5);
     expect(new Set(seeds.map((entry) => entry.id)).size).toBe(seeds.length);
     expect(new Set(seeds.map((entry) => entry.passes))).toEqual(new Set([true, false]));
     expect(seeds.some((entry) => entry.answer.includes("```"))).toBe(false);
+  });
+
+  it("sends every seed to the judge as a few-shot example", () => {
+    const rule = ambiguityRule("s-1", judge) as any;
+    expect(rule.num_few_shot_examples).toBeGreaterThanOrEqual(seeds.length);
   });
 
   it("keys inputs by the rule's prompt variables", () => {

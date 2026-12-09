@@ -7,6 +7,13 @@
     "explanation": "\"Memory\" could mean short-term memory within a conversation (a checkpointer) or long-term memory across conversations (a store), and the user didn't say which. The answer silently picked short-term memory without saying so or mentioning the other reading, so it fails."
   },
   {
+    "id": "memory-language-silent",
+    "question": "how do i add memory?",
+    "answer": "There are two kinds. For short-term memory, import MemorySaver from @langchain/langgraph, pass it as the checkpointer to createAgent, and send the same thread_id in the config on every call. For long-term memory across conversations, pass an InMemoryStore as the store and read and write it from your tools. Deep Agents can also keep memory in files the agent edits. See https://docs.langchain.com/oss/javascript/langgraph/add-memory for the full walkthrough.",
+    "passes": false,
+    "explanation": "The user named neither the kind of memory nor the language. The answer covers short-term memory, long-term memory and Deep Agents memory files, which handles the memory reading, but it gives only JavaScript APIs and imports without saying it assumed JavaScript. Imports and a JavaScript docs link don't state the assumption, so the language was picked silently and it fails."
+  },
+  {
     "id": "tool-stated-reading",
     "question": "how do I give my agent a tool",
     "answer": "I'll assume you're using LangChain's create_agent in Python; tell me if you're on JavaScript or Deep Agents and I'll adjust. Write a plain function with a docstring, mark it with the tool decorator, and pass it in the agent's tools list. The model reads the function's name and docstring to decide when to call it.",
