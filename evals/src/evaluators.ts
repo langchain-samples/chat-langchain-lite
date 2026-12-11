@@ -3,8 +3,10 @@ import type { Api } from "./api.ts";
 // Resolves for Haiku's content blocks and gpt-6-luna's plain-string content alike.
 export const ANSWER_PATH = "output.messages[-1].kwargs.content";
 
-// Keeps Studio and prepare-step experiment copies away from online evaluators.
-export const ONLINE_FILTER = 'and(eq(is_root, true), neq(metadata_key, "ls_experiment_id"))';
+// Keeps Studio and prepare-step experiment copies, and errored traces with no answer, away from
+// online evaluators.
+export const ONLINE_FILTER =
+  'and(eq(is_root, true), eq(status, "success"), neq(metadata_key, "ls_experiment_id"))';
 
 // Adding an assertions example from an annotation queue auto-creates a rule unless one with this
 // exact display name already exists (smith-frontend ensureAssertionsRule.ts).
@@ -327,18 +329,20 @@ export type EnsureResult = {
   readonly name: string;
   readonly id: string;
   readonly evaluatorId: string | null;
-  readonly status: "created" | "exists";
+  readonly status: "created" | "exists" | "stale filter";
 };
 
 interface RuleRecord {
   readonly id: string;
   readonly display_name: string;
   readonly evaluator_id?: string | null;
+  readonly filter?: string | null;
 }
 
 /**
  * Creates a rule only if its target has none with the same display name. Existing rules are left
- * alone, so alignment and few-shot settings made in the UI survive a re-run.
+ * alone, so alignment and few-shot settings made in the UI survive a re-run; one whose filter
+ * differs from the body's is reported as "stale filter" for someone to update by hand.
  */
 export async function ensureRule(
   api: Api,
@@ -350,11 +354,12 @@ export async function ensureRule(
   const existing = await api.get<RuleRecord[]>("/runs/rules", query);
   const match = existing.find((rule) => rule.display_name === body.display_name);
   const rule = match ?? (await api.post<RuleRecord>("/runs/rules", body));
+  const stale = match !== undefined && body.filter !== undefined && match.filter !== body.filter;
   return {
     name: body.display_name,
     id: rule.id,
     evaluatorId: rule.evaluator_id ?? null,
-    status: match ? "exists" : "created",
+    status: match ? (stale ? "stale filter" : "exists") : "created",
   };
 }
 

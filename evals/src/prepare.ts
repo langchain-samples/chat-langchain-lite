@@ -19,6 +19,7 @@ import {
   assertionsRule,
   citesRule,
   ensureRule,
+  ONLINE_FILTER,
   resolveJudge,
   sharedRule,
   sharedTrajectoryRule,
@@ -188,7 +189,12 @@ async function main() {
         sharedTrajectoryRule(development.tracerSessionId, trajectory),
       ),
     );
-    for (const result of results) log(`evaluator ${result.name}: ${result.status}`);
+    for (const result of results)
+      log(
+        result.status === "stale filter"
+          ? `WARNING: evaluator ${result.name} (rule ${result.id}) keeps an outdated filter. Set it to ${ONLINE_FILTER} in LangSmith, or delete the rule and re-run prepare.`
+          : `evaluator ${result.name}: ${result.status}`,
+      );
     manifest.evaluators = results;
   }
 
