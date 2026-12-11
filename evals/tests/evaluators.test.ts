@@ -67,6 +67,25 @@ describe("trajectoryRule", () => {
   });
 });
 
+describe("ONLINE_FILTER", () => {
+  const source = { name: "x", id: "r-1", evaluatorId: "ev-1", status: "exists" } as const;
+  const sessionRules = {
+    shared: sharedRule({ kind: "session", sessionId: "s-1" }, source),
+    sharedTrajectory: sharedTrajectoryRule("s-1", source),
+    trajectory: trajectoryRule("s-1", judge),
+  };
+
+  it.each(Object.entries(sessionRules))(
+    "keeps errored traces and experiment copies out of the %s rule",
+    (_, rule) => {
+      const filter = rule.filter as string;
+      expect(filter).toContain("eq(is_root, true)");
+      expect(filter).toContain('eq(status, "success")');
+      expect(filter).toContain('neq(metadata_key, "ls_experiment_id")');
+    },
+  );
+});
+
 describe("ensureRule", () => {
   const target = { kind: "dataset", datasetId: "ds-1" } as const;
 
@@ -91,6 +110,30 @@ describe("ensureRule", () => {
       status: "exists",
     });
     expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
+  });
+
+  it("reports an existing trace rule whose filter differs, without changing it", async () => {
+    const session = { kind: "session", sessionId: "s-1" } as const;
+    const api = fakeApi(() => [
+      {
+        id: "r-1",
+        display_name: "x",
+        evaluator_id: "ev-1",
+        filter: 'and(eq(is_root, true), neq(metadata_key, "ls_experiment_id"))',
+      },
+    ]);
+    const result = await ensureRule(api, session, { display_name: "x", filter: ONLINE_FILTER });
+    expect(result.status).toBe("stale filter");
+    expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
+  });
+
+  it("treats an existing trace rule with the current filter as done", async () => {
+    const session = { kind: "session", sessionId: "s-1" } as const;
+    const api = fakeApi(() => [
+      { id: "r-1", display_name: "x", evaluator_id: "ev-1", filter: ONLINE_FILTER },
+    ]);
+    const result = await ensureRule(api, session, { display_name: "x", filter: ONLINE_FILTER });
+    expect(result.status).toBe("exists");
   });
 });
 
