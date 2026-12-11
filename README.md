@@ -8,6 +8,8 @@ This repo deploys one shared demo to LangChain's demo workspace, and the app run
 
 LangChain employees: the [Demo Guide](https://app.notion.com/p/40d808527b1780a294dbfa6706f82681) has the demo paths, a feature tour and an FAQ.
 
+Try sending “Hello, world!” as your first message.
+
 Fork only to build a change you mean to merge back. See [Contributing](#contributing).
 
 ## Repo layout
