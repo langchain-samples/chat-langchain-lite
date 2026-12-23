@@ -7,7 +7,7 @@ export interface AgentEnvironment {
   readonly id: EnvironmentId;
   readonly label: string;
   readonly url: string;
-  /** Tracing project the agent platform creates per environment. */
+  /** Tracing project the agent platform creates per environment; `mda dev` traces to `-local`. */
   readonly projectName: string;
 }
 
@@ -37,10 +37,15 @@ const ENVIRONMENT_VARS: ReadonlyArray<readonly [EnvironmentId, string, string]> 
   ["development", "Development", "VITE_AGENT_URL_DEVELOPMENT"],
 ];
 
+function projectNameFor(id: EnvironmentId, url: string): string {
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url);
+  return `${ASSISTANT_ID}-${isLocal ? "local" : id}`;
+}
+
 export function parseConfig(env: Env): ConfigResult {
   const environments = ENVIRONMENT_VARS.flatMap(([id, label, key]) => {
     const url = env[key]?.trim().replace(/\/+$/, "");
-    return url ? [{ id, label, url, projectName: `${ASSISTANT_ID}-${id}` }] : [];
+    return url ? [{ id, label, url, projectName: projectNameFor(id, url) }] : [];
   });
   const workspaceId = env.VITE_LANGSMITH_WORKSPACE_ID?.trim() ?? "";
   const clientId = env.VITE_OAUTH_CLIENT_ID?.trim() ?? "";

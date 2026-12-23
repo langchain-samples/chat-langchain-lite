@@ -264,7 +264,8 @@ async function main() {
 
   if (steps.has("traffic")) {
     const questions = await readJson<string[]>("dataset/traffic.json");
-    const summary = await sendTraffic(agentApi(config, production), api, questions, {
+    const agent = agentApi(config, production);
+    const summary = await sendTraffic(agent, api, production.tracerSessionId, questions, {
       outputLimit: AGENT_OUTPUT_LIMIT,
       incompleteThumbsDown: 5,
       informalThumbsDown: 3,

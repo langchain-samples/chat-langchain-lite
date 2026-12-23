@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { AskResult } from "../src/agent.ts";
-import { planConversations, planFeedback, sample, summarize } from "../src/traffic.ts";
+import {
+  planConversations,
+  planFeedback,
+  sample,
+  sendFeedback,
+  summarize,
+} from "../src/traffic.ts";
+import { fakeApi } from "./fake-api.ts";
 
 const answer = (runId: string, text: string, outputTokens = 100): AskResult => ({
   runId,
@@ -48,6 +55,26 @@ describe("planFeedback", () => {
       thumbsDown: 2,
       thumbsUp: 0,
     });
+  });
+});
+
+describe("sendFeedback", () => {
+  it("names the runs' tracing project on every row", async () => {
+    const api = fakeApi(() => ({}));
+    await sendFeedback(api, "project-1", [
+      { runId: "cut", score: 0, comment: "It stops." },
+      { runId: "good-1", score: 1 },
+    ]);
+    expect(api.calls.map((call) => call.body)).toEqual([
+      {
+        run_id: "cut",
+        session_id: "project-1",
+        key: "user_score",
+        score: 0,
+        comment: "It stops.",
+      },
+      { run_id: "good-1", session_id: "project-1", key: "user_score", score: 1 },
+    ]);
   });
 });
 

@@ -32,6 +32,13 @@ describe("parseConfig", () => {
     expect(result.ok && result.config.environments.map((e) => e.id)).toEqual(["development"]);
   });
 
+  it("points a local agent at the project mda dev traces to", () => {
+    const result = parseConfig({ ...base, VITE_AGENT_URL_DEVELOPMENT: "http://localhost:2024" });
+    expect(result.ok && result.config.environments[0]?.projectName).toBe(
+      "chat-langchain-lite-local",
+    );
+  });
+
   it("offers Sign in with LangSmith only when the build names an OAuth app and its org", () => {
     const parsed = (env: Record<string, string>) => {
       const result = parseConfig({ ...base, VITE_AGENT_URL_PRODUCTION: "p", ...env });

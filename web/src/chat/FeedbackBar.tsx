@@ -11,6 +11,7 @@ import { saveFeedback } from "./langsmith";
 
 export interface FeedbackDeps {
   readonly fetchFn: typeof fetch;
+  readonly projectId: () => Promise<string>;
   readonly openTrace: (runId: string) => void;
 }
 

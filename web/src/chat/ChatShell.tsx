@@ -16,7 +16,7 @@ import { apiFetch, withHeaders, type Session } from "../auth/session";
 import type { AgentEnvironment, AppConfig } from "../config";
 import { ChatView } from "./ChatView";
 import type { FeedbackDeps } from "./FeedbackBar";
-import { findProjectId, traceUrl } from "./langsmith";
+import { projectLookup, traceUrl } from "./langsmith";
 import { BAR_HEIGHT, ThreadRail, ThreadSidebar } from "./ThreadSidebar";
 import { mergeRunIds, toThreadSummaries, toTitle, type ThreadSummary } from "./threads";
 
@@ -298,28 +298,21 @@ function useFeedbackDeps(
   environment: AgentEnvironment,
   auth: Session,
 ): FeedbackDeps {
-  const projectIds = useRef(new Map<string, Promise<string | null>>());
   return useMemo(() => {
-    const deps = { fetchFn: apiFetch(auth) };
+    const fetchFn = apiFetch(auth);
+    const projectId = projectLookup({ fetchFn }, environment.projectName);
     return {
-      ...deps,
+      fetchFn,
+      projectId,
       openTrace: (runId: string) => {
         // Open synchronously so popup blockers allow it, then point it at the trace once resolved.
         const tab = window.open("about:blank", "_blank");
-        let projectId = projectIds.current.get(environment.projectName);
-        if (!projectId) {
-          projectId = findProjectId(deps, environment.projectName).catch(() => {
-            // Forget the failure so the next click tries again.
-            projectIds.current.delete(environment.projectName);
-            return null;
-          });
-          projectIds.current.set(environment.projectName, projectId);
-        }
-        void projectId.then((id) => {
-          if (!tab) return;
-          if (id) tab.location.href = traceUrl(workspaceId, id, runId);
-          else tab.close();
-        });
+        projectId().then(
+          (id) => {
+            if (tab) tab.location.href = traceUrl(workspaceId, id, runId);
+          },
+          () => tab?.close(),
+        );
       },
     };
   }, [workspaceId, environment.projectName, auth]);

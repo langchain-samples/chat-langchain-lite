@@ -22,7 +22,8 @@ async function main() {
   const client = (baseUrl: string) =>
     createApi({ baseUrl, apiKey: config.apiKey, workspaceId: config.workspaceId });
   const api = client(config.apiUrl);
-  const production = agentApi(config, await findDeployment(client(config.hostUrl), "production"));
+  const deployment = await findDeployment(client(config.hostUrl), "production");
+  const production = agentApi(config, deployment);
 
   const conversations = planConversations(
     await readJson<string[]>("dataset/traffic.json"),
@@ -48,7 +49,7 @@ async function main() {
     informalThumbsDown: 1,
     okThumbsUp: 1,
   });
-  await sendFeedback(api, plan);
+  await sendFeedback(api, deployment.tracerSessionId, plan);
   const summary = summarize(conversations.length, results, plan, AGENT_OUTPUT_LIMIT);
   log(
     `${JSON.stringify(summary)}, ${conversations.filter((entry) => entry.followUp).length} with a follow-up`,

@@ -15,6 +15,11 @@ interface Deps {
   readonly fetchFn: typeof fetch;
 }
 
+interface FeedbackTarget extends Deps {
+  /** The run's tracing project; LangSmith rejects new feedback without it from February 15, 2027. */
+  readonly projectId: () => Promise<string>;
+}
+
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) throw new Error(`LangSmith returned ${response.status}`);
   return (await response.json()) as T;
@@ -22,7 +27,7 @@ async function json<T>(response: Response): Promise<T> {
 
 /** Creates the feedback row, or updates it when the user changes their vote or adds a comment. */
 export async function saveFeedback(
-  { fetchFn }: Deps,
+  { fetchFn, projectId }: FeedbackTarget,
   input: FeedbackInput,
   existingId?: string,
 ): Promise<string> {
@@ -36,21 +41,35 @@ export async function saveFeedback(
     : await fetchFn(`${LANGSMITH_API_URL}/api/v1/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, run_id: input.runId, key: FEEDBACK_KEY }),
+        body: JSON.stringify({
+          ...body,
+          run_id: input.runId,
+          session_id: await projectId(),
+          key: FEEDBACK_KEY,
+        }),
       });
   const saved = await json<{ id: string }>(response);
   return saved.id ?? existingId;
 }
 
-export async function findProjectId(
-  { fetchFn }: Deps,
-  projectName: string,
-): Promise<string | null> {
+export async function findProjectId({ fetchFn }: Deps, projectName: string): Promise<string> {
   const response = await fetchFn(
-    `${LANGSMITH_API_URL}/api/v1/sessions?name=${encodeURIComponent(projectName)}`,
+    `${LANGSMITH_API_URL}/api/v2/sessions?name=${encodeURIComponent(projectName)}`,
   );
-  const projects = await json<Array<{ id: string }>>(response);
-  return projects[0]?.id ?? null;
+  const { items } = await json<{ items: Array<{ id: string }> }>(response);
+  const project = items[0];
+  if (!project) throw new Error(`No LangSmith project named ${projectName}`);
+  return project.id;
+}
+
+/** Looks the project up once. A failure is forgotten, so the next click tries again. */
+export function projectLookup(deps: Deps, projectName: string): () => Promise<string> {
+  let pending: Promise<string> | undefined;
+  return () =>
+    (pending ??= findProjectId(deps, projectName).catch((error: unknown) => {
+      pending = undefined;
+      throw error;
+    }));
 }
 
 export function traceUrl(workspaceId: string, projectId: string, runId: string): string {

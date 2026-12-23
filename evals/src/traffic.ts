@@ -50,9 +50,20 @@ export function planFeedback(results: readonly AskResult[], options: FeedbackOpt
   ];
 }
 
-export async function sendFeedback(platformApi: Api, plan: readonly Plan[]): Promise<void> {
+/** `projectId` is the runs' tracing project; LangSmith rejects feedback without it from February 15, 2027. */
+export async function sendFeedback(
+  platformApi: Api,
+  projectId: string,
+  plan: readonly Plan[],
+): Promise<void> {
   for (const { runId, score, comment } of plan) {
-    await platformApi.post("/feedback", { run_id: runId, key: "user_score", score, comment });
+    await platformApi.post("/feedback", {
+      run_id: runId,
+      session_id: projectId,
+      key: "user_score",
+      score,
+      comment,
+    });
   }
 }
 
@@ -85,6 +96,7 @@ export function summarize(
 export async function sendTraffic(
   agentApi: Api,
   platformApi: Api,
+  projectId: string,
   questions: readonly string[],
   options: TrafficOptions,
 ): Promise<TrafficSummary> {
@@ -95,7 +107,7 @@ export async function sendTraffic(
   );
   const results = settled.filter((result): result is AskResult => result !== undefined);
   const plan = planFeedback(results, options);
-  await sendFeedback(platformApi, plan);
+  await sendFeedback(platformApi, projectId, plan);
   return summarize(settled.length, results, plan, options.outputLimit);
 }
 
