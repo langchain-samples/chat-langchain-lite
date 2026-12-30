@@ -25,7 +25,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "jsdom": "31.0.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-    "vite-plus": "1.7.0",
+    "vite-plus": "1.12.0",
     "vitest": "5.1.0"
   }
 }
